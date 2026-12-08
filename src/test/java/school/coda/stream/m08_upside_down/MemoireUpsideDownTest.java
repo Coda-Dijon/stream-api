@@ -148,23 +148,22 @@ class MemoireUpsideDownTest {
     }
 
     /**
-     * 💡 Le fragment lui-même, suivi de tous les fragments de ses enfants (récursivement).
-     * Stream.concat + flatMap, ou mapMulti.
+     * Le fragment lui-même, suivi de tous ses descendants.
      */
     static Stream<Fragment> tousLesFragments(Fragment racine) {
         throw new UnsupportedOperationException("À implémenter");
     }
 
     /**
-     * 💡 1 + la profondeur maximale des enfants (0 s'il n'y en a pas).
+     * Le nombre de niveaux de l'arbre dont ce fragment est la racine.
      */
     static int profondeur(Fragment fragment) {
         throw new UnsupportedOperationException("À implémenter");
     }
 
     /**
-     * 💡 Si le fragment est la cible : le chemin est [son id].
-     * Sinon : chercher un chemin dans les enfants (Optional::stream + findFirst), puis y ajouter l'id du fragment en tête.
+     * Les identifiants des fragments à traverser pour aller de {@code depuis} jusqu'à la cible (incluses),
+     * ou rien si la cible n'existe pas.
      */
     static Optional<List<String>> cheminVers(Fragment depuis, String idCible) {
         throw new UnsupportedOperationException("À implémenter");

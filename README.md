@@ -24,7 +24,9 @@ Ton travail : remplacer ces valeurs par une **vraie requête sur un flux**, jusq
 Les règles :
 - ❌ aucune boucle `for` / `while`
 - ❌ ne modifie ni les assertions ni les jeux de données (`school.coda.stream.data`)
-- ✅ suis les indices `💡`, réponds aux questions `❓` (prédictions) et corrige les bugs `🐞`
+- ✅ réponds aux questions `❓` (prédictions) et corrige les bugs `🐞`
+- ✅ lis bien l'intitulé de chaque test (`@DisplayName`) : il contient parfois une contrainte (« en un seul passage », « sans boxing »...)
+- ✅ bloqué·e ? La Javadoc de chaque classe de test liste les notions du module, et la [Javadoc de `java.util.stream`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/package-summary.html) est ton amie
 - ✅ une fois au vert, relis ton code : est-il lisible ? peut-on le simplifier ?
 
 ## Prérequis et commandes
@@ -96,6 +98,7 @@ REGISTRE.stream()                          // source
 
 ## Solutions
 La branche `solution` (`git switch solution`) contient une proposition de solution pour chaque exercice.
+Les commentaires `📝` qu'elle contient expliquent les pièges à retenir : de quoi alimenter le débrief.
 Essaie vraiment avant d'aller la consulter 😉
 
 ## Ressources

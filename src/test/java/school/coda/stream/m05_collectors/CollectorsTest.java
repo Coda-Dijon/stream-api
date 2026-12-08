@@ -55,16 +55,15 @@ import static school.coda.stream.data.Signaux.MORSE_UPSIDE_DOWN;
 class CollectorsTest {
 
     @Test
-    @DisplayName("joining : présenter l'équipe d'ElfCloud")
+    @DisplayName("Présenter l'équipe d'ElfCloud")
     void presenterLEquipeElfCloud() {
-        // 💡 joining(séparateur, préfixe, suffixe)
         String equipe = "";
 
         assertThat(equipe).isEqualTo("ElfCloud : Myrtille, Biscuit, Pixel.");
     }
 
     @Test
-    @DisplayName("toMap : l'ancienneté de chaque lutin")
+    @DisplayName("L'ancienneté de chaque lutin")
     void ancienneteParLutin() {
         Map<String, Integer> anciennetes = Map.of();
 
@@ -72,10 +71,8 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("toMap avec fusion : la quantité totale produite par jouet, triée par nom")
+    @DisplayName("La quantité totale produite par jouet, triée par nom de jouet")
     void quantiteParJouet() {
-        // 💡 Sans fonction de fusion, toMap lève une IllegalStateException sur une clé en double !
-        //    toMap(clé, valeur, fusion, TreeMap::new)
         Map<String, Integer> quantites = new TreeMap<>();
 
         assertThat(quantites)
@@ -86,7 +83,7 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("groupingBy + counting : combien d'enfants par pays ?")
+    @DisplayName("Combien d'enfants par pays ?")
     void enfantsParPays() {
         Map<String, Long> parPays = Map.of();
 
@@ -96,7 +93,7 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("groupingBy + mapping : les prénoms par ville")
+    @DisplayName("Les prénoms par ville")
     void prenomsParVille() {
         Map<String, List<String>> parVille = Map.of();
 
@@ -105,7 +102,7 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("groupingBy + summingInt : le score total de chaque atelier")
+    @DisplayName("Le score total de chaque atelier")
     void scoreParAtelier() {
         Map<Atelier, Integer> scores = Map.of();
 
@@ -121,7 +118,6 @@ class CollectorsTest {
     @Test
     @DisplayName("Chapitre 5 : le top 3 des lutins de chaque atelier")
     void top3ParAtelier() {
-        // 💡 collectingAndThen(collector, finisseur) : on collecte le groupe, puis on le retravaille
         Map<Atelier, List<String>> top3 = Map.of();
 
         assertThat(top3.get(Atelier.JOUETS)).containsExactly("Tiko", "Cannelle", "Luma");
@@ -130,9 +126,8 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("partitioningBy : cadeau ou charbon ?")
+    @DisplayName("Cadeau ou charbon ?")
     void cadeauOuCharbon() {
-        // 💡 partitioningBy produit toujours deux clés : true et false
         Map<Boolean, List<String>> verdict = Map.of(true, List.of(), false, List.of());
 
         assertThat(verdict.get(true)).hasSize(11);
@@ -140,9 +135,8 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("groupingBy + maxBy : l'enfant le plus sage de chaque pays")
+    @DisplayName("L'enfant le plus sage de chaque pays")
     void plusSageParPays() {
-        // 💡 maxBy renvoie un Optional : collectingAndThen(maxBy(...), optional -> ...)
         Map<String, String> plusSages = Map.of();
 
         assertThat(plusSages).containsOnly(
@@ -152,9 +146,8 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("groupingBy + TreeMap + filtering : le nombre d'enfants sages par pays, trié")
+    @DisplayName("Le nombre d'enfants sages par pays, trié par pays")
     void enfantsSagesParPaysTries() {
-        // 💡 groupingBy(classifieur, fabriqueDeMap, aval) ; filtering(prédicat, aval)
         Map<String, Long> sagesParPays = new TreeMap<>();
 
         assertThat(sagesParPays.keySet()).containsExactly("Belgique", "Canada", "France", "Suisse", "États-Unis");
@@ -162,7 +155,7 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("groupingBy + flatMapping : les souhaits différents de chaque pays")
+    @DisplayName("Les souhaits différents de chaque pays")
     void souhaitsParPays() {
         Map<String, Set<String>> souhaits = Map.of();
 
@@ -172,7 +165,7 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("groupingBy + averagingInt : l'ancienneté moyenne par atelier")
+    @DisplayName("L'ancienneté moyenne par atelier")
     void ancienneteMoyenneParAtelier() {
         Map<Atelier, Double> moyennes = Map.of();
 
@@ -182,16 +175,15 @@ class CollectorsTest {
     }
 
     @Test
-    @DisplayName("teeing : le plus jeune et le plus ancien des lutins, en un seul passage")
+    @DisplayName("Le plus jeune et le plus ancien des lutins, en un seul passage sur le flux")
     void teeingPlusJeuneEtPlusAncien() {
-        // 💡 teeing(collector1, collector2, fusion) envoie chaque élément aux deux collectors
         String extremes = "";
 
         assertThat(extremes).isEqualTo("Pixel → Houx");
     }
 
     @Test
-    @DisplayName("summarizingInt : le manifeste de vol de la hotte")
+    @DisplayName("Le manifeste de vol de la hotte, en une seule collecte")
     void manifesteDeVol() {
         IntSummaryStatistics manifeste = new IntSummaryStatistics();
 
@@ -210,8 +202,6 @@ class CollectorsTest {
     }
 
     static String decoderMorse(String message) {
-        // 💡 1. Inverser la table MORSE_UPSIDE_DOWN (code → lettre) avec toMap
-        //    2. Découper les mots (//), puis les lettres (/), et recoller avec joining
         throw new UnsupportedOperationException("À implémenter");
     }
 }

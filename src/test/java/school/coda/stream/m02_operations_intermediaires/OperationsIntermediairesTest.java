@@ -33,7 +33,6 @@ class OperationsIntermediairesTest {
     @Test
     @DisplayName("Les prénoms de tous les enfants sages, dans l'ordre du registre")
     void prenomsDesEnfantsSages() {
-        // 💡 filter puis map
         List<String> prenoms = List.of();
 
         assertThat(prenoms).containsExactly(
@@ -52,7 +51,6 @@ class OperationsIntermediairesTest {
     @Test
     @DisplayName("Les villes que le traîneau devra survoler (sans doublon)")
     void villesSansDoublon() {
-        // 💡 distinct conserve l'ordre de première apparition
         List<String> villes = List.of();
 
         assertThat(villes).containsExactly(
@@ -63,7 +61,6 @@ class OperationsIntermediairesTest {
     @Test
     @DisplayName("Les noms des lutins par ordre alphabétique")
     void lutinsParOrdreAlphabetique() {
-        // 💡 sorted() utilise l'ordre naturel (Comparable)
         List<String> noms = List.of();
 
         assertThat(noms).containsExactly(
@@ -75,7 +72,6 @@ class OperationsIntermediairesTest {
     @Test
     @DisplayName("Les 3 lutins les plus anciens de l'atelier")
     void lesTroisLutinsLesPlusAnciens() {
-        // 💡 sorted(Comparator.comparingInt(...).reversed()) puis limit
         List<String> anciens = List.of();
 
         assertThat(anciens).containsExactly("Houx", "Brum", "Grelot");
@@ -84,8 +80,6 @@ class OperationsIntermediairesTest {
     @Test
     @DisplayName("Trier le registre par pays, puis par sagesse décroissante")
     void trierParPaysPuisSagesse() {
-        // 💡 Comparator.comparing(...).thenComparing(..., Comparator.reverseOrder())
-        //    Attention : .reversed() en bout de chaîne inverserait TOUT le tri, pas seulement le dernier critère.
         List<String> prenoms = List.of();
 
         assertThat(prenoms).containsExactly(
@@ -103,7 +97,6 @@ class OperationsIntermediairesTest {
         int page = 2;
         int taille = 5;
 
-        // 💡 skip puis limit
         List<String> prenoms = List.of();
 
         assertThat(prenoms).containsExactly("Chloé", "Gabriel", "Inès", "Jules", "Zoé");
@@ -120,15 +113,13 @@ class OperationsIntermediairesTest {
     }
 
     @Test
-    @DisplayName("Étable des rennes : les températures avant et après la chute")
+    @DisplayName("Étable des rennes : les températures avant la chute (tant qu'elles sont positives) et à partir de la chute")
     void avantEtApresLaChute() {
         var etable = RELEVES.stream()
             .filter(releve -> releve.zone().equals("Étable des rennes"))
             .map(Releve::temperature)
             .toList();
 
-        // 💡 takeWhile garde les éléments TANT QUE la condition est vraie, dropWhile fait l'inverse.
-        //    À la différence de filter, ils s'arrêtent au premier élément qui ne respecte pas la condition.
         List<Integer> avant = List.of();
         List<Integer> apres = List.of();
 

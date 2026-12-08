@@ -30,21 +30,20 @@ import static school.coda.stream.data.PoleNord.RELEVES;
 class AvancesTest {
 
     @Test
-    @DisplayName("Indices : le podium des enfants les plus sages")
+    @DisplayName("Le podium des enfants les plus sages")
     void podiumDesEnfantsLesPlusSages() {
         List<Enfant> classement = REGISTRE.stream()
             .sorted(Comparator.comparingInt(Enfant::sagesse).reversed())
             .limit(3)
             .toList();
 
-        // 💡 Les streams n'ont pas d'index : IntStream.range(0, taille) en fournit un
         List<String> podium = List.of();
 
         assertThat(podium).containsExactly("1. Will", "2. Inès", "3. Noah");
     }
 
     @Test
-    @DisplayName("Indices : les écarts de température successifs au Lac gelé")
+    @DisplayName("Les écarts de température successifs au Lac gelé")
     void ecartsDeTemperature() {
         int[] temperatures = RELEVES.stream()
             .filter(releve -> releve.zone().equals("Lac gelé"))
@@ -57,9 +56,8 @@ class AvancesTest {
     }
 
     @Test
-    @DisplayName("Collector.of : remplir le sac du Père Noël (5 kg maximum)")
+    @DisplayName("Remplir le sac du Père Noël (5 kg maximum) avec ton propre Collector")
     void collectorPersonnalise() {
-        // 💡 Collector.of(fournisseur, accumulateur, combineur) : la classe Sac fournit tout le nécessaire
         Sac sac = new Sac(5_000);
 
         assertThat(sac.poids()).isEqualTo(4_500);
@@ -84,8 +82,7 @@ class AvancesTest {
             .filter(lutin -> lutin.anciennete() > 10)
             .findFirst();
 
-        // ❓ Un flux traite les éléments un par un, de bout en bout (évaluation « verticale »)...
-        //    sauf quand une opération avec état doit tout voir avant de continuer.
+        // ❓ Remplace -1 par tes prédictions.
         int predictionSansTri = -1;
         int predictionAvecTri = -1;
 
@@ -94,10 +91,9 @@ class AvancesTest {
     }
 
     @Test
-    @DisplayName("Parallèle : le poids de la hotte + 100 g de papier cadeau")
+    @DisplayName("Le poids de la hotte + 100 g de papier cadeau")
     void reduceParalleleAvecUneMauvaiseIdentite() {
-        // 🐞 Ce code est faux : en parallèle, l'identité de reduce est utilisée pour CHAQUE morceau du flux.
-        //    L'identité doit être neutre (0 pour une somme). Corrige-le.
+        // 🐞 Ce code donne un mauvais résultat (pas toujours le même). Trouve pourquoi, puis corrige-le.
         int poids = HOTTE.parallelStream()
             .map(Cadeau::poidsEnGrammes)
             .reduce(100, Integer::sum);
@@ -106,10 +102,9 @@ class AvancesTest {
     }
 
     @Test
-    @DisplayName("Parallèle : enregistrer les 10 000 premiers sons de clochettes")
+    @DisplayName("Enregistrer les 10 000 premiers sons de clochettes")
     void effetsDeBordEnParallele() {
-        // 🐞 Ce code est faux : ArrayList n'est pas thread-safe, des sons se perdent (ou ça plante).
-        //    Ne modifie pas d'état partagé depuis un flux : laisse le flux construire le résultat.
+        // 🐞 Des sons se perdent (ou ça plante). Trouve pourquoi, puis corrige-le.
         List<Integer> sons = new ArrayList<>();
         IntStream.rangeClosed(1, 10_000).parallel().forEach(sons::add);
 
@@ -118,9 +113,8 @@ class AvancesTest {
     }
 
     @Test
-    @DisplayName("Collections séquencées : décharger le traîneau en commençant par le dernier cadeau chargé")
+    @DisplayName("Décharger le traîneau en commençant par le dernier cadeau chargé, sans copier ni trier la hotte")
     void dechargerLeTraineau() {
-        // 💡 List.reversed() (Java 21) renvoie une vue inversée, sans copie
         List<String> premiersDecharges = List.of();
 
         assertThat(premiersDecharges).containsExactly("Dustin Henderson", "Mila Girard", "Will Byers");

@@ -46,7 +46,6 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Un lutin a-t-il travaillé le 24 décembre ?")
     void unLutinATravailleLe24() {
-        // 💡 anyMatch... dans un anyMatch
         boolean quelquUnATravaille = false;
 
         assertThat(quelquUnATravaille).isTrue();
@@ -65,7 +64,6 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Le premier enfant d'Hawkins dans le registre")
     void premierEnfantDHawkins() {
-        // 💡 findFirst renvoie un Optional : il peut ne rien y avoir
         Optional<Enfant> premier = Optional.empty();
 
         assertThat(premier).map(Enfant::prenom).contains("Will");
@@ -74,7 +72,6 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Le lutin le plus ancien et le plus jeune")
     void plusAncienEtPlusJeune() {
-        // 💡 max / min avec un Comparator, puis orElseThrow
         Lutin plusAncien = null;
         Lutin plusJeune = null;
 
@@ -85,7 +82,6 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Le poids total de la hotte")
     void poidsTotalDeLaHotte() {
-        // 💡 mapToInt puis sum
         int poidsTotal = 0;
 
         assertThat(poidsTotal).isEqualTo(11_000);
@@ -94,16 +90,14 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("La température moyenne du Labo dimensionnel")
     void temperatureMoyenne() {
-        // 💡 average() renvoie un OptionalDouble (la moyenne d'un flux vide n'existe pas)
         double moyenne = 0;
 
         assertThat(moyenne).isCloseTo(5.83, within(0.01));
     }
 
     @Test
-    @DisplayName("Les statistiques de sagesse du registre, en un seul passage")
+    @DisplayName("Les statistiques de sagesse du registre, en un seul passage sur le flux")
     void statistiquesDeSagesse() {
-        // 💡 summaryStatistics() calcule min, max, moyenne, somme et nombre d'un coup
         IntSummaryStatistics stats = new IntSummaryStatistics();
 
         assertThat(stats.getMin()).isEqualTo(12);
@@ -113,7 +107,7 @@ class OperationsTerminalesTest {
     }
 
     @Test
-    @DisplayName("Chapitre 6 : convertir un nombre GQS en décimal avec reduce")
+    @DisplayName("Chapitre 6 : convertir un nombre GQS en décimal")
     void convertirUnNombreGqs() {
         assertThat(gqsVersDecimal("❄")).isEqualTo(-1);
         assertThat(gqsVersDecimal("✦✦")).isEqualTo(12);
@@ -122,26 +116,22 @@ class OperationsTerminalesTest {
     }
 
     @Test
-    @DisplayName("reduce à 3 arguments : réduire des cadeaux en un poids")
+    @DisplayName("Le poids de la hotte, en réduisant directement les cadeaux (sans map ni mapToInt)")
     void reduceATroisArguments() {
-        // 💡 reduce(identité, accumulateur, combineur) : quand le type du résultat (Integer)
-        //    est différent du type des éléments (Cadeau). Le combineur sert à fusionner deux résultats partiels.
         int poids = 0;
 
         assertThat(poids).isEqualTo(11_000);
     }
 
     @Test
-    @DisplayName("toList() renvoie une liste non modifiable")
+    @DisplayName("Personne ne doit pouvoir glisser du charbon dans la liste des jouets")
     void toListEstNonModifiable() {
-        // 💡 Stream.toList() (Java 16+) renvoie une liste immuable, contrairement à collect(Collectors.toList())
         List<String> jouets = new ArrayList<>();
 
         assertThatThrownBy(() -> jouets.add("Charbon")).isInstanceOf(UnsupportedOperationException.class);
     }
 
     static int gqsVersDecimal(String symboles) {
-        // 💡 Chaque symbole vaut GQS.get(symbole) ; en base 5, on accumule : total * 5 + chiffre
         throw new UnsupportedOperationException("À implémenter");
     }
 }

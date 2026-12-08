@@ -32,20 +32,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CreationTest {
 
     @Test
-    @DisplayName("À partir de valeurs : les rennes de garde ce soir")
+    @DisplayName("Les rennes de garde ce soir")
     void depuisDesValeurs() {
-        // 💡 Stream.of(...)
         Stream<String> rennes = Stream.empty();
 
         assertThat(rennes.toList()).containsExactly("Fulgur", "Comète", "Tornade", "Danseur");
     }
 
     @Test
-    @DisplayName("À partir d'un tableau : les zones sous surveillance")
+    @DisplayName("Les zones sous surveillance")
     void depuisUnTableau() {
         String[] zones = {"ZONE-A", "ZONE-B", "ZONE-C", "ZONE-D", "ZONE-E"};
 
-        // 💡 Arrays.stream(...)
         Stream<String> flux = Stream.empty();
 
         assertThat(flux.count()).isEqualTo(5);
@@ -54,7 +52,6 @@ class CreationTest {
     @Test
     @DisplayName("Chapitre 4 : numéroter les 12 clochettes du traîneau")
     void numeroterLesClochettes() {
-        // 💡 IntStream.rangeClosed puis boxed() pour passer de int à Integer
         List<Integer> numeros = List.of();
 
         assertThat(numeros).hasSize(12).startsWith(1, 2, 3).endsWith(12);
@@ -63,19 +60,17 @@ class CreationTest {
     @Test
     @DisplayName("Chapitre 6 : les 5 premières puissances du système GQS (base 5)")
     void puissancesDuGqs() {
-        // 💡 Stream.iterate(graine, fonctionSuivante) produit une suite infinie : pense à limit
         List<Integer> puissances = List.of();
 
         assertThat(puissances).containsExactly(1, 5, 25, 125, 625);
     }
 
     @Test
-    @DisplayName("Combien de jours de l'Avent reste-t-il, du 8 au 24 décembre inclus ?")
+    @DisplayName("Combien de jours de l'Avent reste-t-il, du 8 au 24 décembre inclus ? (en itérant sur les dates)")
     void joursAvantNoel() {
         LocalDate aujourdhui = LocalDate.of(2026, 12, 8);
         LocalDate reveillon = LocalDate.of(2026, 12, 24);
 
-        // 💡 Stream.iterate(graine, conditionDeContinuation, fonctionSuivante) : l'équivalent d'une boucle for
         long joursRestants = 0;
 
         assertThat(joursRestants).isEqualTo(17);
@@ -84,7 +79,6 @@ class CreationTest {
     @Test
     @DisplayName("Faire tomber 5 flocons")
     void faireTomberDesFlocons() {
-        // 💡 Stream.generate(Supplier) puis limit, et Collectors.joining() pour assembler les chaînes
         String neige = "";
 
         assertThat(neige).isEqualTo("❄❄❄❄❄");
@@ -95,7 +89,6 @@ class CreationTest {
     void compterLesFlocons() {
         String signal = "~***/~*~*/*~*";
 
-        // 💡 String.chars() renvoie un IntStream des caractères
         long flocons = 0;
 
         assertThat(flocons).isEqualTo(7);
@@ -106,7 +99,6 @@ class CreationTest {
     void decouperUnSignal() {
         String signal = "~***/~*~*/*~*";
 
-        // 💡 Pattern.compile(...).splitAsStream(...)
         List<String> lettres = List.of();
 
         assertThat(lettres).containsExactly("~***", "~*~*", "*~*");
@@ -117,26 +109,24 @@ class CreationTest {
     void lireLeJournalDesPortails() throws IOException, URISyntaxException {
         Path journal = Path.of(Objects.requireNonNull(getClass().getClassLoader().getResource("portails.log")).toURI());
 
-        // 💡 Files.lines renvoie un Stream<String> qui garde le fichier ouvert : utilise un try-with-resources.
-        //    Ignore les lignes vides et les commentaires (qui commencent par #).
+        // Une observation n'est ni une ligne vide, ni un commentaire (#).
         long observations = 0;
 
         assertThat(observations).isEqualTo(14);
     }
 
     @Test
-    @DisplayName("Concaténer l'équipe de garde et un remplaçant... qui n'existe peut-être pas")
+    @DisplayName("L'équipe de garde et son remplaçant... qui n'existe peut-être pas (sans if)")
     void concatenerEtOfNullable() {
         String remplacant = null;
 
-        // 💡 Stream.concat et Stream.ofNullable (un flux vide si la valeur est null)
         List<String> equipe = List.of();
 
         assertThat(equipe).containsExactly("Luma", "Brum");
     }
 
     @Test
-    @DisplayName("Prédis : un flux est paresseux")
+    @DisplayName("Prédis : que s'est-il vraiment exécuté ?")
     void unFluxEstParesseux() {
         List<String> journal = new ArrayList<>();
         Stream<String> flux = Stream.of("Tiko", "Luma", "Brum")

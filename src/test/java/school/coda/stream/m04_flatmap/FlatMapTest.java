@@ -30,7 +30,6 @@ class FlatMapTest {
     @Test
     @DisplayName("Combien de souhaits contient le registre au total ?")
     void nombreTotalDeSouhaits() {
-        // 💡 flatMap(enfant -> enfant.souhaits().stream())
         long souhaits = 0;
 
         assertThat(souhaits).isEqualTo(24);
@@ -49,9 +48,8 @@ class FlatMapTest {
     }
 
     @Test
-    @DisplayName("La quantité totale de jouets produits par tous les lutins")
+    @DisplayName("La quantité totale de jouets produits par tous les lutins, sans boxing")
     void quantiteTotaleProduite() {
-        // 💡 flatMapToInt évite de passer par des Integer
         int quantite = 0;
 
         assertThat(quantite).isEqualTo(242);
@@ -69,9 +67,8 @@ class FlatMapTest {
     }
 
     @Test
-    @DisplayName("mapMulti : une étiquette « prénom → souhait » par souhait d'enfant sage")
+    @DisplayName("Une étiquette « prénom → souhait » par souhait d'enfant sage, sans créer un flux par enfant")
     void etiquettesAvecMapMulti() {
-        // 💡 REGISTRE.stream().<String>mapMulti((enfant, emettre) -> ...) : n'émets rien pour les enfants pas sages
         List<String> etiquettes = List.of();
 
         assertThat(etiquettes)
@@ -81,11 +78,10 @@ class FlatMapTest {
     }
 
     @Test
-    @DisplayName("Optional.stream : retrouver les enfants du registre... et ignorer les intrus")
+    @DisplayName("Retrouver les enfants du registre... et ignorer les intrus, sans isPresent ni get")
     void optionalStream() {
         List<String> recherches = List.of("Will Byers", "Eleven", "Dustin Henderson", "Démogorgon");
 
-        // 💡 chercherEnfant renvoie un Optional ; Optional::stream donne un flux de 0 ou 1 élément
         List<String> trouves = List.of();
 
         assertThat(trouves).containsExactly("Will", "Dustin");

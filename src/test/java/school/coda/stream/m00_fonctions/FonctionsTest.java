@@ -28,7 +28,6 @@ class FonctionsTest {
     @Test
     @DisplayName("Composer deux fonctions : ajouter 1 puis doubler, ou l'inverse")
     void composerDesFonctions() {
-        // 💡 Function.andThen (d'abord moi, puis l'autre) et Function.compose (d'abord l'autre, puis moi)
         Function<Integer, Integer> ajouter1PuisDoubler = x -> x;
         Function<Integer, Integer> doublerPuisAjouter1 = x -> x;
 
@@ -37,12 +36,11 @@ class FonctionsTest {
     }
 
     @Test
-    @DisplayName("Chapitre 1 : décoder un octet du message sous la surface")
+    @DisplayName("Chapitre 1 : décoder un octet du message sous la surface, en réutilisant les fonctions existantes")
     void decoderUnOctet() {
         Function<String, Integer> binaireVersEntier = octet -> Integer.parseInt(octet, 2);
         Function<Integer, Character> entierVersCaractere = code -> (char) code.intValue();
 
-        // 💡 Compose les deux fonctions existantes plutôt que d'en écrire une nouvelle
         Function<String, Character> decoder = octet -> '?';
 
         assertThat(decoder.apply("01001100")).isEqualTo('L');
@@ -51,12 +49,11 @@ class FonctionsTest {
     }
 
     @Test
-    @DisplayName("Combiner des prédicats : qui recevra un cadeau, qui recevra du charbon ?")
+    @DisplayName("Qui recevra un cadeau, qui recevra du charbon ?")
     void combinerDesPredicats() {
         Predicate<Enfant> estSage = Enfant::estSage;
         Predicate<Enfant> aDesSouhaits = enfant -> !enfant.souhaits().isEmpty();
 
-        // 💡 Predicate.and, Predicate.negate (ou Predicate.not)
         Predicate<Enfant> recevraUnCadeau = enfant -> false;
         Predicate<Enfant> recevraDuCharbon = enfant -> false;
 
@@ -67,10 +64,8 @@ class FonctionsTest {
     }
 
     @Test
-    @DisplayName("Références de méthode : le rire du Père Noël")
+    @DisplayName("Le rire du Père Noël, sans écrire la moindre lambda")
     void referencesDeMethode() {
-        // 💡 Une référence de méthode d'instance (String::repeat) peut implémenter une BiFunction :
-        //    le premier paramètre devient l'objet sur lequel la méthode est appelée.
         BiFunction<String, Integer, String> repeter = (texte, fois) -> "";
         Function<Enfant, String> nomComplet = enfant -> "";
 
@@ -87,12 +82,11 @@ class FonctionsTest {
     }
 
     @Test
-    @DisplayName("Composer une fonction et un prédicat : écriture binaire symétrique")
+    @DisplayName("Des nombres dont l'écriture binaire est symétrique, en réutilisant les fonctions existantes")
     void binaireSymetrique() {
         Function<Integer, String> enBinaire = Integer::toBinaryString;
         Predicate<String> symetrique = FonctionsTest::estSymetrique;
 
-        // 💡 Une référence de méthode vers symetrique.test peut servir de Function<String, Boolean>
         Function<Integer, Boolean> aUnBinaireSymetrique = nombre -> false;
 
         assertThat(aUnBinaireSymetrique.apply(9)).isTrue();     // 1001
@@ -101,13 +95,12 @@ class FonctionsTest {
     }
 
     @Test
-    @DisplayName("Optional : un premier souhait... ou du charbon")
+    @DisplayName("Un premier souhait... ou du charbon, sans if ni null")
     void optionalDeBase() {
         Function<Enfant, Optional<String>> premierSouhait = enfant -> enfant.souhaits().isEmpty()
             ? Optional.empty()
             : Optional.of(enfant.souhaits().getFirst());
 
-        // 💡 Optional.map puis Optional.orElse : pas de if, pas de null
         String pourLucas = null;
         String pourGabriel = null;
 
@@ -116,7 +109,6 @@ class FonctionsTest {
     }
 
     static boolean estSymetrique(String signal) {
-        // 💡 StringBuilder.reverse
         throw new UnsupportedOperationException("À implémenter");
     }
 }
