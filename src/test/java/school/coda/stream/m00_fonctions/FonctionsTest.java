@@ -28,8 +28,9 @@ class FonctionsTest {
     @Test
     @DisplayName("Composer deux fonctions : ajouter 1 puis doubler, ou l'inverse")
     void composerDesFonctions() {
-        Function<Integer, Integer> ajouter1PuisDoubler = x -> x;
-        Function<Integer, Integer> doublerPuisAjouter1 = x -> x;
+        // 📝 andThen : d'abord ajouter1, puis doubler. compose : d'abord doubler, puis ajouter1.
+        Function<Integer, Integer> ajouter1PuisDoubler = ajouter1.andThen(doubler);
+        Function<Integer, Integer> doublerPuisAjouter1 = ajouter1.compose(doubler);
 
         assertThat(ajouter1PuisDoubler.apply(5)).isEqualTo(12);
         assertThat(doublerPuisAjouter1.apply(5)).isEqualTo(11);
@@ -41,7 +42,7 @@ class FonctionsTest {
         Function<String, Integer> binaireVersEntier = octet -> Integer.parseInt(octet, 2);
         Function<Integer, Character> entierVersCaractere = code -> (char) code.intValue();
 
-        Function<String, Character> decoder = octet -> '?';
+        Function<String, Character> decoder = binaireVersEntier.andThen(entierVersCaractere);
 
         assertThat(decoder.apply("01001100")).isEqualTo('L');
         assertThat(decoder.apply("01010101")).isEqualTo('U');
@@ -54,8 +55,8 @@ class FonctionsTest {
         Predicate<Enfant> estSage = Enfant::estSage;
         Predicate<Enfant> aDesSouhaits = enfant -> !enfant.souhaits().isEmpty();
 
-        Predicate<Enfant> recevraUnCadeau = enfant -> false;
-        Predicate<Enfant> recevraDuCharbon = enfant -> false;
+        Predicate<Enfant> recevraUnCadeau = estSage.and(aDesSouhaits);
+        Predicate<Enfant> recevraDuCharbon = estSage.negate();
 
         assertThat(recevraUnCadeau.test(enfantNomme("Lucas Martin"))).isTrue();
         assertThat(recevraUnCadeau.test(enfantNomme("Hugo Moreau"))).isFalse();
@@ -66,8 +67,10 @@ class FonctionsTest {
     @Test
     @DisplayName("Le rire du Père Noël, sans écrire la moindre lambda")
     void referencesDeMethode() {
-        BiFunction<String, Integer, String> repeter = (texte, fois) -> "";
-        Function<Enfant, String> nomComplet = enfant -> "";
+        // 📝 Avec une référence de méthode d'instance « non liée » (String::repeat),
+        //    le premier paramètre de la BiFunction devient l'objet sur lequel la méthode est appelée.
+        BiFunction<String, Integer, String> repeter = String::repeat;
+        Function<Enfant, String> nomComplet = Enfant::nomComplet;
 
         assertThat(repeter.apply("Ho ", 3)).isEqualTo("Ho Ho Ho ");
         assertThat(nomComplet.apply(enfantNomme("Dustin Henderson"))).isEqualTo("Dustin Henderson");
@@ -87,7 +90,7 @@ class FonctionsTest {
         Function<Integer, String> enBinaire = Integer::toBinaryString;
         Predicate<String> symetrique = FonctionsTest::estSymetrique;
 
-        Function<Integer, Boolean> aUnBinaireSymetrique = nombre -> false;
+        Function<Integer, Boolean> aUnBinaireSymetrique = enBinaire.andThen(symetrique::test);
 
         assertThat(aUnBinaireSymetrique.apply(9)).isTrue();     // 1001
         assertThat(aUnBinaireSymetrique.apply(585)).isTrue();   // 1001001001
@@ -101,14 +104,14 @@ class FonctionsTest {
             ? Optional.empty()
             : Optional.of(enfant.souhaits().getFirst());
 
-        String pourLucas = null;
-        String pourGabriel = null;
+        String pourLucas = premierSouhait.apply(enfantNomme("Lucas Martin")).map(String::toUpperCase).orElse("CHARBON");
+        String pourGabriel = premierSouhait.apply(enfantNomme("Gabriel Simon")).map(String::toUpperCase).orElse("CHARBON");
 
         assertThat(pourLucas).isEqualTo("ROBOT WALL-U");
         assertThat(pourGabriel).isEqualTo("CHARBON");
     }
 
     static boolean estSymetrique(String signal) {
-        throw new UnsupportedOperationException("À implémenter");
+        return new StringBuilder(signal).reverse().toString().equals(signal);
     }
 }

@@ -53,7 +53,7 @@ class GatherersTest {
     void fenetresFixes() {
         List<Integer> lacGele = TEMPERATURES_PAR_ZONE.get("Lac gelé");
 
-        List<List<Integer>> sequences = List.of();
+        List<List<Integer>> sequences = lacGele.stream().gather(Gatherers.windowFixed(3)).toList();
 
         assertThat(sequences).containsExactly(List.of(-10, 0, 5), List.of(9, 5, -1));
     }
@@ -61,7 +61,15 @@ class GatherersTest {
     @Test
     @DisplayName("Chapitre 9 : l'état de chaque zone, séquence après séquence")
     void etatsParZone() {
-        Map<String, List<EtatZone>> etats = Map.of();
+        Map<String, List<EtatZone>> etats = TEMPERATURES_PAR_ZONE.entrySet().stream()
+            .collect(toMap(
+                Map.Entry::getKey,
+                zone -> zone.getValue().stream()
+                    .gather(Gatherers.windowFixed(3))
+                    .map(EtatZone::depuis)
+                    .toList(),
+                (premier, second) -> premier,
+                LinkedHashMap::new));
 
         assertThat(etats).containsExactly(
             Map.entry("Atelier Nord", List.of(DORMANT, REVEIL)),
@@ -75,7 +83,13 @@ class GatherersTest {
     @Test
     @DisplayName("Chapitre 10 : les zones où un portail s'est ouvert (DANGER)")
     void zonesEnDanger() {
-        List<String> zonesEnDanger = List.of();
+        List<String> zonesEnDanger = TEMPERATURES_PAR_ZONE.entrySet().stream()
+            .filter(zone -> zone.getValue().stream()
+                .gather(Gatherers.windowFixed(3))
+                .map(EtatZone::depuis)
+                .anyMatch(etat -> etat == DANGER))
+            .map(Map.Entry::getKey)
+            .toList();
 
         assertThat(zonesEnDanger).containsExactly("Étable des rennes", "Lac gelé", "Labo dimensionnel");
     }
@@ -85,7 +99,11 @@ class GatherersTest {
     void fenetresGlissantes() {
         List<Integer> lacGele = TEMPERATURES_PAR_ZONE.get("Lac gelé");
 
-        List<EtatZone> evolution = List.of();
+        // 📝 windowSliding(3) : [a, b, c], [b, c, d], [c, d, e]...
+        List<EtatZone> evolution = lacGele.stream()
+            .gather(Gatherers.windowSliding(3))
+            .map(EtatZone::depuis)
+            .toList();
 
         assertThat(evolution).containsExactly(OUVERTURE, REVEIL, STABLE, DANGER);
     }
@@ -93,7 +111,10 @@ class GatherersTest {
     @Test
     @DisplayName("Le poids du traîneau après chaque cadeau chargé")
     void poidsCumule() {
-        List<Integer> poidsCumules = List.of();
+        // 📝 scan émet chaque résultat intermédiaire ; fold (test suivant) n'émet que le résultat final.
+        List<Integer> poidsCumules = HOTTE.stream()
+            .gather(Gatherers.scan(() -> 0, (total, cadeau) -> total + cadeau.poidsEnGrammes()))
+            .toList();
 
         assertThat(poidsCumules).containsExactly(1_500, 2_000, 2_800, 4_000, 6_000, 6_500, 7_700, 11_000);
     }
@@ -101,7 +122,10 @@ class GatherersTest {
     @Test
     @DisplayName("Combien de cadeaux avant de dépasser 5 kg ?")
     void cadeauxAvantSurcharge() {
-        long chargeables = 0;
+        long chargeables = HOTTE.stream()
+            .gather(Gatherers.scan(() -> 0, (total, cadeau) -> total + cadeau.poidsEnGrammes()))
+            .takeWhile(poids -> poids <= 5_000)
+            .count();
 
         assertThat(chargeables).isEqualTo(4);
     }
@@ -109,7 +133,11 @@ class GatherersTest {
     @Test
     @DisplayName("Convertir un nombre GQS, version Gatherer")
     void foldGqs() {
-        int valeur = 0;
+        int valeur = "✦*0❄".chars()
+            .mapToObj(symbole -> GQS.get((char) symbole))
+            .gather(Gatherers.fold(() -> 0, (total, chiffre) -> total * 5 + chiffre))
+            .findFirst()
+            .orElseThrow();
 
         assertThat(valeur).isEqualTo(274);
     }
@@ -120,8 +148,10 @@ class GatherersTest {
         Instant debut = Instant.now();
 
         // 🐞 Ce code fonctionne... mais il est trop lent. Accélère-le sans changer l'ordre des rapports.
+        // 📝 mapConcurrent exécute la fonction sur des threads virtuels tout en conservant l'ordre des éléments.
+        //    parallel() ne convient pas ici : il est fait pour du calcul (CPU), pas pour de l'attente (I/O).
         List<String> rapports = ZONES.stream()
-            .map(GatherersTest::scanner)
+            .gather(Gatherers.mapConcurrent(ZONES.size(), GatherersTest::scanner))
             .toList();
 
         Duration duree = Duration.between(debut, Instant.now());
@@ -153,16 +183,56 @@ class GatherersTest {
 
     /**
      * Ne laisse passer un élément que s'il est différent de l'élément précédent.
+     * 📝 L'état mémorise le dernier élément émis ; l'intégrateur reçoit (état, élément, aval) et ne pousse
+     *    dans l'aval que si l'élément change. Il renvoie true pour continuer à recevoir des éléments.
      */
     static <T> Gatherer<T, ?, T> sansRepetitions() {
-        throw new UnsupportedOperationException("À implémenter");
+        final class Memoire {
+            T dernier;
+            boolean vide = true;
+        }
+        return Gatherer.ofSequential(
+            Memoire::new,
+            Gatherer.Integrator.ofGreedy((memoire, element, aval) -> {
+                if (!memoire.vide && Objects.equals(memoire.dernier, element)) {
+                    return true;
+                }
+                memoire.vide = false;
+                memoire.dernier = element;
+                return aval.push(element);
+            })
+        );
     }
 
     /**
      * Regroupe les cadeaux, dans l'ordre, en tournées dont le poids ne dépasse pas {@code poidsMaximal}.
+     * 📝 L'état accumule la tournée en cours. Quand le prochain cadeau ferait dépasser le poids maximal,
+     *    on pousse la tournée en cours dans l'aval et on en commence une nouvelle.
+     *    Le finisseur pousse la dernière tournée, qui sinon serait perdue.
      */
     static Gatherer<Cadeau, ?, List<Cadeau>> tourneesDe(int poidsMaximal) {
-        throw new UnsupportedOperationException("À implémenter");
+        final class Tournee {
+            List<Cadeau> cadeaux = new ArrayList<>();
+            int poids = 0;
+        }
+        return Gatherer.ofSequential(
+            Tournee::new,
+            Gatherer.Integrator.ofGreedy((tournee, cadeau, aval) -> {
+                if (!tournee.cadeaux.isEmpty() && tournee.poids + cadeau.poidsEnGrammes() > poidsMaximal) {
+                    aval.push(List.copyOf(tournee.cadeaux));
+                    tournee.cadeaux = new ArrayList<>();
+                    tournee.poids = 0;
+                }
+                tournee.cadeaux.add(cadeau);
+                tournee.poids += cadeau.poidsEnGrammes();
+                return true;
+            }),
+            (tournee, aval) -> {
+                if (!tournee.cadeaux.isEmpty()) {
+                    aval.push(List.copyOf(tournee.cadeaux));
+                }
+            }
+        );
     }
 
     private static String scanner(String zone) {

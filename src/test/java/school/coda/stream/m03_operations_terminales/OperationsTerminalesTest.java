@@ -38,7 +38,7 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Combien d'enfants vont recevoir du charbon ?")
     void combienDeCharbon() {
-        long charbon = 0;
+        long charbon = REGISTRE.stream().filter(enfant -> !enfant.estSage()).count();
 
         assertThat(charbon).isEqualTo(4);
     }
@@ -46,7 +46,9 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Un lutin a-t-il travaillé le 24 décembre ?")
     void unLutinATravailleLe24() {
-        boolean quelquUnATravaille = false;
+        boolean quelquUnATravaille = LUTINS.stream()
+            .anyMatch(lutin -> lutin.productions().stream()
+                .anyMatch(production -> production.date().getDayOfMonth() == 24));
 
         assertThat(quelquUnATravaille).isTrue();
     }
@@ -54,8 +56,8 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Tous les lutins ont-ils produit ? Aucun enfant n'a-t-il une sagesse impossible ?")
     void allMatchEtNoneMatch() {
-        boolean tousOntProduit = true;
-        boolean aucuneSagesseImpossible = false;
+        boolean tousOntProduit = LUTINS.stream().allMatch(Lutin::aProduit);
+        boolean aucuneSagesseImpossible = REGISTRE.stream().noneMatch(enfant -> enfant.sagesse() > 100);
 
         assertThat(tousOntProduit).isFalse();
         assertThat(aucuneSagesseImpossible).isTrue();
@@ -64,7 +66,9 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Le premier enfant d'Hawkins dans le registre")
     void premierEnfantDHawkins() {
-        Optional<Enfant> premier = Optional.empty();
+        Optional<Enfant> premier = REGISTRE.stream()
+            .filter(enfant -> enfant.ville().equals("Hawkins"))
+            .findFirst();
 
         assertThat(premier).map(Enfant::prenom).contains("Will");
     }
@@ -72,8 +76,8 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Le lutin le plus ancien et le plus jeune")
     void plusAncienEtPlusJeune() {
-        Lutin plusAncien = null;
-        Lutin plusJeune = null;
+        Lutin plusAncien = LUTINS.stream().max(Comparator.comparingInt(Lutin::anciennete)).orElseThrow();
+        Lutin plusJeune = LUTINS.stream().min(Comparator.comparingInt(Lutin::anciennete)).orElseThrow();
 
         assertThat(plusAncien.nom()).isEqualTo("Houx");
         assertThat(plusJeune.nom()).isEqualTo("Pixel");
@@ -82,7 +86,7 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Le poids total de la hotte")
     void poidsTotalDeLaHotte() {
-        int poidsTotal = 0;
+        int poidsTotal = HOTTE.stream().mapToInt(Cadeau::poidsEnGrammes).sum();
 
         assertThat(poidsTotal).isEqualTo(11_000);
     }
@@ -90,7 +94,12 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("La température moyenne du Labo dimensionnel")
     void temperatureMoyenne() {
-        double moyenne = 0;
+        // 📝 average() renvoie un OptionalDouble : la moyenne d'un flux vide n'existe pas.
+        double moyenne = RELEVES.stream()
+            .filter(releve -> releve.zone().equals("Labo dimensionnel"))
+            .mapToInt(Releve::temperature)
+            .average()
+            .orElse(0);
 
         assertThat(moyenne).isCloseTo(5.83, within(0.01));
     }
@@ -98,7 +107,7 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Les statistiques de sagesse du registre, en un seul passage sur le flux")
     void statistiquesDeSagesse() {
-        IntSummaryStatistics stats = new IntSummaryStatistics();
+        IntSummaryStatistics stats = REGISTRE.stream().mapToInt(Enfant::sagesse).summaryStatistics();
 
         assertThat(stats.getMin()).isEqualTo(12);
         assertThat(stats.getMax()).isEqualTo(100);
@@ -118,7 +127,9 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Le poids de la hotte, en réduisant directement les cadeaux (sans map ni mapToInt)")
     void reduceATroisArguments() {
-        int poids = 0;
+        // 📝 reduce(identité, accumulateur, combineur) : quand le type du résultat (Integer) est différent
+        //    du type des éléments (Cadeau). Le combineur fusionne deux résultats partiels (utile en parallèle).
+        int poids = HOTTE.stream().reduce(0, (total, cadeau) -> total + cadeau.poidsEnGrammes(), Integer::sum);
 
         assertThat(poids).isEqualTo(11_000);
     }
@@ -126,12 +137,15 @@ class OperationsTerminalesTest {
     @Test
     @DisplayName("Personne ne doit pouvoir glisser du charbon dans la liste des jouets")
     void toListEstNonModifiable() {
-        List<String> jouets = new ArrayList<>();
+        // 📝 Stream.toList() (Java 16+) renvoie une liste non modifiable ; collect(Collectors.toList()) ne garantit rien.
+        List<String> jouets = HOTTE.stream().map(Cadeau::jouet).toList();
 
         assertThatThrownBy(() -> jouets.add("Charbon")).isInstanceOf(UnsupportedOperationException.class);
     }
 
     static int gqsVersDecimal(String symboles) {
-        throw new UnsupportedOperationException("À implémenter");
+        return symboles.chars()
+            .mapToObj(symbole -> GQS.get((char) symbole))
+            .reduce(0, (total, chiffre) -> total * 5 + chiffre);
     }
 }

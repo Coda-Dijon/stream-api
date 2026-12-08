@@ -57,7 +57,10 @@ class CollectorsTest {
     @Test
     @DisplayName("Présenter l'équipe d'ElfCloud")
     void presenterLEquipeElfCloud() {
-        String equipe = "";
+        String equipe = LUTINS.stream()
+            .filter(lutin -> lutin.atelier() == Atelier.ELFCLOUD)
+            .map(Lutin::nom)
+            .collect(joining(", ", "ElfCloud : ", "."));
 
         assertThat(equipe).isEqualTo("ElfCloud : Myrtille, Biscuit, Pixel.");
     }
@@ -65,7 +68,7 @@ class CollectorsTest {
     @Test
     @DisplayName("L'ancienneté de chaque lutin")
     void ancienneteParLutin() {
-        Map<String, Integer> anciennetes = Map.of();
+        Map<String, Integer> anciennetes = LUTINS.stream().collect(toMap(Lutin::nom, Lutin::anciennete));
 
         assertThat(anciennetes).hasSize(12).contains(entry("Houx", 42), entry("Pixel", 1));
     }
@@ -73,7 +76,10 @@ class CollectorsTest {
     @Test
     @DisplayName("La quantité totale produite par jouet, triée par nom de jouet")
     void quantiteParJouet() {
-        Map<String, Integer> quantites = new TreeMap<>();
+        // 📝 Sans fonction de fusion, toMap lève une IllegalStateException sur une clé en double.
+        Map<String, Integer> quantites = LUTINS.stream()
+            .flatMap(lutin -> lutin.productions().stream())
+            .collect(toMap(Production::jouet, Production::quantite, Integer::sum, TreeMap::new));
 
         assertThat(quantites)
             .containsEntry("Ours polaire", 53)
@@ -85,7 +91,7 @@ class CollectorsTest {
     @Test
     @DisplayName("Combien d'enfants par pays ?")
     void enfantsParPays() {
-        Map<String, Long> parPays = Map.of();
+        Map<String, Long> parPays = REGISTRE.stream().collect(groupingBy(Enfant::pays, counting()));
 
         assertThat(parPays).containsOnly(
             entry("France", 6L), entry("Belgique", 2L), entry("Suisse", 2L), entry("Canada", 2L), entry("États-Unis", 3L)
@@ -95,7 +101,8 @@ class CollectorsTest {
     @Test
     @DisplayName("Les prénoms par ville")
     void prenomsParVille() {
-        Map<String, List<String>> parVille = Map.of();
+        Map<String, List<String>> parVille = REGISTRE.stream()
+            .collect(groupingBy(Enfant::ville, mapping(Enfant::prenom, toList())));
 
         assertThat(parVille.get("Hawkins")).containsExactly("Will", "Max", "Dustin");
         assertThat(parVille.get("Dijon")).containsExactly("Lucas", "Hugo", "Adam");
@@ -104,7 +111,7 @@ class CollectorsTest {
     @Test
     @DisplayName("Le score total de chaque atelier")
     void scoreParAtelier() {
-        Map<Atelier, Integer> scores = Map.of();
+        Map<Atelier, Integer> scores = LUTINS.stream().collect(groupingBy(Lutin::atelier, summingInt(Lutin::score)));
 
         assertThat(scores).containsOnly(
             entry(Atelier.JOUETS, 391),
@@ -118,7 +125,12 @@ class CollectorsTest {
     @Test
     @DisplayName("Chapitre 5 : le top 3 des lutins de chaque atelier")
     void top3ParAtelier() {
-        Map<Atelier, List<String>> top3 = Map.of();
+        Map<Atelier, List<String>> top3 = LUTINS.stream()
+            .collect(groupingBy(Lutin::atelier, collectingAndThen(toList(), lutins -> lutins.stream()
+                .sorted(Comparator.comparingInt(Lutin::score).reversed())
+                .limit(3)
+                .map(Lutin::nom)
+                .toList())));
 
         assertThat(top3.get(Atelier.JOUETS)).containsExactly("Tiko", "Cannelle", "Luma");
         assertThat(top3.get(Atelier.EMBALLAGE)).containsExactly("Flocon", "Givre");
@@ -128,7 +140,9 @@ class CollectorsTest {
     @Test
     @DisplayName("Cadeau ou charbon ?")
     void cadeauOuCharbon() {
-        Map<Boolean, List<String>> verdict = Map.of(true, List.of(), false, List.of());
+        // 📝 partitioningBy produit toujours les deux clés true et false, même si l'une est vide.
+        Map<Boolean, List<String>> verdict = REGISTRE.stream()
+            .collect(partitioningBy(Enfant::estSage, mapping(Enfant::prenom, toList())));
 
         assertThat(verdict.get(true)).hasSize(11);
         assertThat(verdict.get(false)).containsExactly("Emma", "Hugo", "Gabriel", "Zoé");
@@ -137,7 +151,10 @@ class CollectorsTest {
     @Test
     @DisplayName("L'enfant le plus sage de chaque pays")
     void plusSageParPays() {
-        Map<String, String> plusSages = Map.of();
+        Map<String, String> plusSages = REGISTRE.stream()
+            .collect(groupingBy(Enfant::pays, collectingAndThen(
+                maxBy(Comparator.comparingInt(Enfant::sagesse)),
+                plusSage -> plusSage.map(Enfant::prenom).orElseThrow())));
 
         assertThat(plusSages).containsOnly(
             entry("France", "Inès"), entry("Belgique", "Noah"), entry("Suisse", "Mila"),
@@ -148,7 +165,10 @@ class CollectorsTest {
     @Test
     @DisplayName("Le nombre d'enfants sages par pays, trié par pays")
     void enfantsSagesParPaysTries() {
-        Map<String, Long> sagesParPays = new TreeMap<>();
+        // 📝 filtering (dans chaque groupe) ≠ filter (avant de grouper) : avec filter, un pays sans enfant sage
+        //    disparaîtrait de la Map ; avec filtering, il y reste avec 0.
+        Map<String, Long> sagesParPays = REGISTRE.stream()
+            .collect(groupingBy(Enfant::pays, TreeMap::new, filtering(Enfant::estSage, counting())));
 
         assertThat(sagesParPays.keySet()).containsExactly("Belgique", "Canada", "France", "Suisse", "États-Unis");
         assertThat(sagesParPays.values()).containsExactly(2L, 1L, 3L, 2L, 3L);
@@ -157,7 +177,8 @@ class CollectorsTest {
     @Test
     @DisplayName("Les souhaits différents de chaque pays")
     void souhaitsParPays() {
-        Map<String, Set<String>> souhaits = Map.of();
+        Map<String, Set<String>> souhaits = REGISTRE.stream()
+            .collect(groupingBy(Enfant::pays, flatMapping(enfant -> enfant.souhaits().stream(), toSet())));
 
         assertThat(souhaits.get("États-Unis")).containsExactlyInAnyOrder(
             "Talkie-walkie", "Guirlande alphabet", "Rennes en bois", "Détecteur de portail"
@@ -167,7 +188,8 @@ class CollectorsTest {
     @Test
     @DisplayName("L'ancienneté moyenne par atelier")
     void ancienneteMoyenneParAtelier() {
-        Map<Atelier, Double> moyennes = Map.of();
+        Map<Atelier, Double> moyennes = LUTINS.stream()
+            .collect(groupingBy(Lutin::atelier, averagingInt(Lutin::anciennete)));
 
         assertThat(moyennes.get(Atelier.TRAINEAU)).isEqualTo(25.0);
         assertThat(moyennes.get(Atelier.LABO_DIMENSIONNEL)).isEqualTo(26.5);
@@ -177,7 +199,11 @@ class CollectorsTest {
     @Test
     @DisplayName("Le plus jeune et le plus ancien des lutins, en un seul passage sur le flux")
     void teeingPlusJeuneEtPlusAncien() {
-        String extremes = "";
+        // 📝 teeing envoie chaque élément aux deux collectors, puis fusionne leurs résultats.
+        String extremes = LUTINS.stream().collect(teeing(
+            minBy(Comparator.comparingInt(Lutin::anciennete)),
+            maxBy(Comparator.comparingInt(Lutin::anciennete)),
+            (plusJeune, plusAncien) -> plusJeune.orElseThrow().nom() + " → " + plusAncien.orElseThrow().nom()));
 
         assertThat(extremes).isEqualTo("Pixel → Houx");
     }
@@ -185,7 +211,7 @@ class CollectorsTest {
     @Test
     @DisplayName("Le manifeste de vol de la hotte, en une seule collecte")
     void manifesteDeVol() {
-        IntSummaryStatistics manifeste = new IntSummaryStatistics();
+        IntSummaryStatistics manifeste = HOTTE.stream().collect(Collectors.summarizingInt(Cadeau::poidsEnGrammes));
 
         assertThat(manifeste.getCount()).isEqualTo(8);
         assertThat(manifeste.getMin()).isEqualTo(500);
@@ -202,6 +228,13 @@ class CollectorsTest {
     }
 
     static String decoderMorse(String message) {
-        throw new UnsupportedOperationException("À implémenter");
+        Map<String, String> lettreParCode = MORSE_UPSIDE_DOWN.entrySet().stream()
+            .collect(toMap(Map.Entry::getValue, lettre -> String.valueOf(lettre.getKey())));
+
+        return Pattern.compile("//").splitAsStream(message)
+            .map(mot -> Arrays.stream(mot.split("/"))
+                .map(lettreParCode::get)
+                .collect(joining()))
+            .collect(joining(" "));
     }
 }

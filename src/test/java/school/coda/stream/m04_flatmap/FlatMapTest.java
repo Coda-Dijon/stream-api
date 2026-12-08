@@ -30,7 +30,7 @@ class FlatMapTest {
     @Test
     @DisplayName("Combien de souhaits contient le registre au total ?")
     void nombreTotalDeSouhaits() {
-        long souhaits = 0;
+        long souhaits = REGISTRE.stream().flatMap(enfant -> enfant.souhaits().stream()).count();
 
         assertThat(souhaits).isEqualTo(24);
     }
@@ -38,7 +38,12 @@ class FlatMapTest {
     @Test
     @DisplayName("La liste de fabrication : tous les souhaits différents, triés")
     void souhaitsDistinctsTries() {
-        List<String> aFabriquer = List.of();
+        List<String> aFabriquer = REGISTRE.stream()
+            .map(Enfant::souhaits)
+            .flatMap(List::stream)
+            .distinct()
+            .sorted()
+            .toList();
 
         assertThat(aFabriquer).containsExactly(
             "Détecteur de portail", "Guirlande alphabet", "Jeu de l'oie", "Livre des contes",
@@ -50,7 +55,10 @@ class FlatMapTest {
     @Test
     @DisplayName("La quantité totale de jouets produits par tous les lutins, sans boxing")
     void quantiteTotaleProduite() {
-        int quantite = 0;
+        // 📝 flatMapToInt évite de passer par des Integer (boxing).
+        int quantite = LUTINS.stream()
+            .flatMapToInt(lutin -> lutin.productions().stream().mapToInt(Production::quantite))
+            .sum();
 
         assertThat(quantite).isEqualTo(242);
     }
@@ -58,7 +66,12 @@ class FlatMapTest {
     @Test
     @DisplayName("Le journal de l'atelier JOUETS : les jouets produits, par date")
     void journalDeLAtelierJouets() {
-        List<String> journal = List.of();
+        List<String> journal = LUTINS.stream()
+            .filter(lutin -> lutin.atelier() == Atelier.JOUETS)
+            .flatMap(lutin -> lutin.productions().stream())
+            .sorted(Comparator.comparing(Production::date))
+            .map(Production::jouet)
+            .toList();
 
         assertThat(journal).containsExactly(
             "Robot Wall-U", "Puzzle Pôle Nord", "Ours polaire", "Ours polaire",
@@ -69,7 +82,14 @@ class FlatMapTest {
     @Test
     @DisplayName("Une étiquette « prénom → souhait » par souhait d'enfant sage, sans créer un flux par enfant")
     void etiquettesAvecMapMulti() {
-        List<String> etiquettes = List.of();
+        // 📝 mapMulti pousse 0..n éléments dans un Consumer, sans créer un Stream par enfant comme flatMap.
+        List<String> etiquettes = REGISTRE.stream()
+            .<String>mapMulti((enfant, emettre) -> {
+                if (enfant.estSage()) {
+                    enfant.souhaits().forEach(souhait -> emettre.accept(enfant.prenom() + " → " + souhait));
+                }
+            })
+            .toList();
 
         assertThat(etiquettes)
             .hasSize(20)
@@ -82,7 +102,11 @@ class FlatMapTest {
     void optionalStream() {
         List<String> recherches = List.of("Will Byers", "Eleven", "Dustin Henderson", "Démogorgon");
 
-        List<String> trouves = List.of();
+        List<String> trouves = recherches.stream()
+            .map(FlatMapTest::chercherEnfant)
+            .flatMap(Optional::stream)
+            .map(Enfant::prenom)
+            .toList();
 
         assertThat(trouves).containsExactly("Will", "Dustin");
     }

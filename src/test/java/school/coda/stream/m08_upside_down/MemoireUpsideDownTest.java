@@ -57,7 +57,9 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("Combien de Démogorgons rôdent dans la mémoire ?")
     void compterLesDemogorgons() {
-        long demogorgons = 0;
+        long demogorgons = tousLesFragments(coeur)
+            .filter(fragment -> fragment.name().startsWith("Démogorgon"))
+            .count();
 
         assertThat(demogorgons).isEqualTo(7);
     }
@@ -65,7 +67,7 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("Cartographier la mémoire : nombre de fragments par type")
     void compterParType() {
-        Map<TypeFragment, Long> parType = Map.of();
+        Map<TypeFragment, Long> parType = tousLesFragments(coeur).collect(groupingBy(Fragment::type, counting()));
 
         assertThat(parType).containsOnly(
             entry(TypeFragment.CORE, 1L),
@@ -80,7 +82,11 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("Identifier les faiblesses (weakness), triées par identifiant")
     void identifierLesFaiblesses() {
-        List<String> faiblesses = List.of();
+        List<String> faiblesses = tousLesFragments(coeur)
+            .filter(Fragment::weakness)
+            .map(Fragment::id)
+            .sorted()
+            .toList();
 
         assertThat(faiblesses).hasSize(16).startsWith("ENT-023", "ENT-031").endsWith("MEM-198", "MEM-FLAW");
     }
@@ -88,7 +94,9 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("Le nœud le plus connecté : celui qui a le plus d'enfants directs")
     void leNoeudLePlusConnecte() {
-        Fragment plusConnecte = coeur;
+        Fragment plusConnecte = tousLesFragments(coeur)
+            .max(Comparator.comparingInt(fragment -> fragment.children().size()))
+            .orElseThrow();
 
         assertThat(plusConnecte.name()).isEqualTo("Vigne 20");
         assertThat(plusConnecte.children()).hasSize(6);
@@ -97,7 +105,8 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("L'instabilité moyenne de chaque type de fragment")
     void instabiliteMoyenneParType() {
-        Map<TypeFragment, Double> moyennes = Map.of();
+        Map<TypeFragment, Double> moyennes = tousLesFragments(coeur)
+            .collect(groupingBy(Fragment::type, averagingDouble(Fragment::instability)));
 
         assertThat(moyennes.get(TypeFragment.ENTITY)).isCloseTo(0.5372, within(0.0001));
         assertThat(moyennes.get(TypeFragment.PROCESS)).isCloseTo(0.4453, within(0.0001));
@@ -108,7 +117,12 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("Les 5 fragments les plus instables (hors CORE et GLITCH), puis par identifiant en cas d'égalité")
     void lesPlusInstables() {
-        List<String> plusInstables = List.of();
+        List<String> plusInstables = tousLesFragments(coeur)
+            .filter(fragment -> fragment.type() != TypeFragment.CORE && fragment.type() != TypeFragment.GLITCH)
+            .sorted(Comparator.comparingDouble(Fragment::instability).reversed().thenComparing(Fragment::id))
+            .limit(5)
+            .map(Fragment::id)
+            .toList();
 
         assertThat(plusInstables).containsExactly("VECNA", "FRG-030", "MEM-013", "ENT-047", "FRG-139");
     }
@@ -116,7 +130,8 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("Fragments critiques (instabilité ≥ 0.8) contre fragments sous contrôle")
     void fragmentsCritiques() {
-        Map<Boolean, Long> critiques = Map.of(true, 0L, false, 0L);
+        Map<Boolean, Long> critiques = tousLesFragments(coeur)
+            .collect(partitioningBy(fragment -> fragment.instability() >= 0.8, counting()));
 
         assertThat(critiques).containsOnly(entry(true, 91L), entry(false, 442L));
     }
@@ -124,7 +139,10 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("La taille de l'emprise de Vecna (Vecna compris)")
     void empriseDeVecna() {
-        long emprise = 0;
+        long emprise = coeur.children().stream()
+            .filter(fragment -> fragment.id().equals("VECNA"))
+            .flatMap(MemoireUpsideDownTest::tousLesFragments)
+            .count();
 
         assertThat(emprise).isEqualTo(84);
     }
@@ -138,7 +156,10 @@ class MemoireUpsideDownTest {
     @Test
     @DisplayName("Chapitre 23 : trouver la faille et le chemin pour l'atteindre depuis le cœur")
     void trouverLaFaille() {
-        Fragment faille = coeur;
+        Fragment faille = tousLesFragments(coeur)
+            .filter(fragment -> fragment.type() == TypeFragment.GLITCH)
+            .findFirst()
+            .orElseThrow();
 
         assertThat(faille.id()).isEqualTo("MEM-FLAW");
         assertThat(cheminVers(coeur, faille.id())).contains(
@@ -151,14 +172,20 @@ class MemoireUpsideDownTest {
      * Le fragment lui-même, suivi de tous ses descendants.
      */
     static Stream<Fragment> tousLesFragments(Fragment racine) {
-        throw new UnsupportedOperationException("À implémenter");
+        return Stream.concat(
+            Stream.of(racine),
+            racine.children().stream().flatMap(MemoireUpsideDownTest::tousLesFragments)
+        );
     }
 
     /**
      * Le nombre de niveaux de l'arbre dont ce fragment est la racine.
      */
     static int profondeur(Fragment fragment) {
-        throw new UnsupportedOperationException("À implémenter");
+        return 1 + fragment.children().stream()
+            .mapToInt(MemoireUpsideDownTest::profondeur)
+            .max()
+            .orElse(0);
     }
 
     /**
@@ -166,6 +193,13 @@ class MemoireUpsideDownTest {
      * ou rien si la cible n'existe pas.
      */
     static Optional<List<String>> cheminVers(Fragment depuis, String idCible) {
-        throw new UnsupportedOperationException("À implémenter");
+        if (depuis.id().equals(idCible)) {
+            return Optional.of(List.of(depuis.id()));
+        }
+        return depuis.children().stream()
+            .map(enfant -> cheminVers(enfant, idCible))
+            .flatMap(Optional::stream)
+            .findFirst()
+            .map(chemin -> Stream.concat(Stream.of(depuis.id()), chemin.stream()).toList());
     }
 }

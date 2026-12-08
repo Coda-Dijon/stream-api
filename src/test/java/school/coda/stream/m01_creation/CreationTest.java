@@ -34,7 +34,7 @@ class CreationTest {
     @Test
     @DisplayName("Les rennes de garde ce soir")
     void depuisDesValeurs() {
-        Stream<String> rennes = Stream.empty();
+        Stream<String> rennes = Stream.of("Fulgur", "Comète", "Tornade", "Danseur");
 
         assertThat(rennes.toList()).containsExactly("Fulgur", "Comète", "Tornade", "Danseur");
     }
@@ -44,7 +44,7 @@ class CreationTest {
     void depuisUnTableau() {
         String[] zones = {"ZONE-A", "ZONE-B", "ZONE-C", "ZONE-D", "ZONE-E"};
 
-        Stream<String> flux = Stream.empty();
+        Stream<String> flux = Arrays.stream(zones);
 
         assertThat(flux.count()).isEqualTo(5);
     }
@@ -52,7 +52,7 @@ class CreationTest {
     @Test
     @DisplayName("Chapitre 4 : numéroter les 12 clochettes du traîneau")
     void numeroterLesClochettes() {
-        List<Integer> numeros = List.of();
+        List<Integer> numeros = IntStream.rangeClosed(1, 12).boxed().toList();
 
         assertThat(numeros).hasSize(12).startsWith(1, 2, 3).endsWith(12);
     }
@@ -60,7 +60,8 @@ class CreationTest {
     @Test
     @DisplayName("Chapitre 6 : les 5 premières puissances du système GQS (base 5)")
     void puissancesDuGqs() {
-        List<Integer> puissances = List.of();
+        // 📝 Stream.iterate(graine, suivant) produit une suite infinie : sans limit, le test ne se termine jamais.
+        List<Integer> puissances = Stream.iterate(1, puissance -> puissance * 5).limit(5).toList();
 
         assertThat(puissances).containsExactly(1, 5, 25, 125, 625);
     }
@@ -71,7 +72,9 @@ class CreationTest {
         LocalDate aujourdhui = LocalDate.of(2026, 12, 8);
         LocalDate reveillon = LocalDate.of(2026, 12, 24);
 
-        long joursRestants = 0;
+        // 📝 Stream.iterate(graine, condition, suivant) est l'équivalent d'une boucle for.
+        long joursRestants = Stream.iterate(aujourdhui, jour -> !jour.isAfter(reveillon), jour -> jour.plusDays(1))
+            .count();
 
         assertThat(joursRestants).isEqualTo(17);
     }
@@ -79,7 +82,7 @@ class CreationTest {
     @Test
     @DisplayName("Faire tomber 5 flocons")
     void faireTomberDesFlocons() {
-        String neige = "";
+        String neige = Stream.generate(() -> "❄").limit(5).collect(Collectors.joining());
 
         assertThat(neige).isEqualTo("❄❄❄❄❄");
     }
@@ -89,7 +92,7 @@ class CreationTest {
     void compterLesFlocons() {
         String signal = "~***/~*~*/*~*";
 
-        long flocons = 0;
+        long flocons = signal.chars().filter(caractere -> caractere == '*').count();
 
         assertThat(flocons).isEqualTo(7);
     }
@@ -99,7 +102,7 @@ class CreationTest {
     void decouperUnSignal() {
         String signal = "~***/~*~*/*~*";
 
-        List<String> lettres = List.of();
+        List<String> lettres = Pattern.compile("/").splitAsStream(signal).toList();
 
         assertThat(lettres).containsExactly("~***", "~*~*", "*~*");
     }
@@ -110,7 +113,14 @@ class CreationTest {
         Path journal = Path.of(Objects.requireNonNull(getClass().getClassLoader().getResource("portails.log")).toURI());
 
         // Une observation n'est ni une ligne vide, ni un commentaire (#).
-        long observations = 0;
+        // 📝 Files.lines garde le fichier ouvert tant que le flux n'est pas fermé : try-with-resources obligatoire.
+        long observations;
+        try (Stream<String> lignes = Files.lines(journal)) {
+            observations = lignes
+                .filter(ligne -> !ligne.isBlank())
+                .filter(ligne -> !ligne.startsWith("#"))
+                .count();
+        }
 
         assertThat(observations).isEqualTo(14);
     }
@@ -120,7 +130,7 @@ class CreationTest {
     void concatenerEtOfNullable() {
         String remplacant = null;
 
-        List<String> equipe = List.of();
+        List<String> equipe = Stream.concat(Stream.of("Luma", "Brum"), Stream.ofNullable(remplacant)).toList();
 
         assertThat(equipe).containsExactly("Luma", "Brum");
     }
@@ -134,13 +144,15 @@ class CreationTest {
             .map(String::toUpperCase);
 
         // ❓ Combien d'éléments sont passés dans peek à ce stade ? Remplace -1 par ta prédiction.
-        int predictionAvantOperationTerminale = -1;
+        // 📝 Un flux est paresseux : sans opération terminale, rien ne s'exécute.
+        int predictionAvantOperationTerminale = 0;
         assertThat(journal).hasSize(predictionAvantOperationTerminale);
 
         flux.findFirst();
 
         // ❓ Et après findFirst ?
-        int predictionApresFindFirst = -1;
+        // 📝 findFirst court-circuite : il s'arrête dès le premier élément trouvé.
+        int predictionApresFindFirst = 1;
         assertThat(journal).hasSize(predictionApresFindFirst);
     }
 }
