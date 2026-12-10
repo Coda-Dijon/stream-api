@@ -15,6 +15,7 @@
         <junit.version>5.13.4</junit.version>
         <assertj.version>3.27.6</assertj.version>
         <jackson.version>2.20.0</jackson.version>
+        <vavr.version>1.1.0</vavr.version>
     </properties>
 
     <build>
@@ -49,6 +50,12 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.vavr</groupId>
+            <artifactId>vavr</artifactId>
+            <version>${vavr.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

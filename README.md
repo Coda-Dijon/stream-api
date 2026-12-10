@@ -32,6 +32,7 @@ Les règles :
 ## Prérequis et commandes
 - **Java 25** (les Gatherers du module 7 sont finalisés depuis Java 24)
 - Maven 3.9+
+- [Vavr](https://vavr.io) 1.1 (module 09, téléchargé par Maven)
 
 ```bash
 mvn test                                    # tous les modules
@@ -41,6 +42,8 @@ mvn test -Dtest='CollectorsTest#top3*'      # un seul test
 
 ## Les modules
 Les modules sont progressifs : fais-les dans l'ordre.
+
+Le module 09 est une session de prise en main de [Vavr](https://vavr.io), une bibliothèque fonctionnelle qui va plus loin que la Stream API : collections immuables, et types pour modéliser l'absence et l'échec sans exception ni `null`.
 
 | #  | Module                                                                                  | Concepts                                                                                                                                                                | Clins d'œil au calendrier                          |
 |----|-----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------|
@@ -53,6 +56,7 @@ Les modules sont progressifs : fais-les dans l'ordre.
 | 06 | [Avancés](src/test/java/school/coda/stream/m06_avances)                                 | indices avec `IntStream.range`, `Collector.of`, ordre d'évaluation, `parallel()` et ses pièges, `List.reversed()`                                                       | le sac du Père Noël                                |
 | 07 | [Gatherers](src/test/java/school/coda/stream/m07_gatherers)                             | `windowFixed`, `windowSliding`, `scan`, `fold`, `mapConcurrent`, `Gatherer.ofSequential` (intégrateur, finisseur)                                                       | détecteur de portails (ch. 9 et 10)                |
 | 08 | [Mémoire de l'Upside Down](src/test/java/school/coda/stream/m08_upside_down)            | récursion + flux sur un arbre de 533 objets chargé depuis un JSON, regroupements, recherche de chemin                                                                   | la mémoire et la faille (ch. 22 et 23)             |
+| 09 | [Vavr](src/test/java/school/coda/stream/m09_vavr)                                      | collections immuables et persistantes (`List`, `Map`, `CharSeq`, `Tuple`), `sliding`, `foldLeft`, `scanLeft`, `partition` ; `Option`, `Try`, `Either`, `Validation` ; `Function1.memoized` | sans exceptions (ch. 18), GQS corrompus (ch. 6) |
 
 ## Les données
 Tout se trouve dans [`school.coda.stream.data`](src/test/java/school/coda/stream/data) :
@@ -104,4 +108,5 @@ Essaie vraiment avant d'aller la consulter 😉
 ## Ressources
 - [Javadoc `java.util.stream`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/package-summary.html)
 - [JEP 485 : Stream Gatherers](https://openjdk.org/jeps/485)
+- [Documentation de Vavr](https://docs.vavr.io)
 - [Javadoc `Collectors`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Collectors.html)
