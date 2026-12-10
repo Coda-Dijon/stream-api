@@ -1,0 +1,21 @@
+src/test/java/school/coda/stream/m09_vavr/CollectionsVavrTest.java
+  s_2643717268fe49::t_560611ad033f0e 47-48,57-61,69-71,81-85,98-101,109,117-120,128-130,139-142
+src/test/java/school/coda/stream/m09_vavr/ControleVavrTest.java
+  s_2643717268fe49::t_75e463c4c40069 68-69,89-92,129-130,143-145,150-152,161-164,169-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a3c051f10330185cc96a8169b4748d8e5a6d2df6",
+  "prompts": {},
+  "sessions": {
+    "s_2643717268fe49": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbdf3de7-c77c-43e3-8111-4a771ca4ee6b",
+        "model": "unknown"
+      },
+      "human_author": "Yoan Thirion <yoan.thirion@gmail.com>"
+    }
+  }
+}
